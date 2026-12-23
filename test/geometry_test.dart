@@ -72,6 +72,8 @@ void main() {
           const Rect.fromLTRB(1, 2, 3, 4));
       expect(parseRect(const {'right': 3, 'bottom': 4}),
           const Rect.fromLTRB(0, 0, 3, 4));
+      expect(parseRect(const {'left': -1, 'top': -2}),
+          const Rect.fromLTRB(-1, -2, 0, 0));
       expect(parseRect(null), isNull);
     });
   });

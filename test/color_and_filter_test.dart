@@ -7,14 +7,62 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'test_helpers.dart';
 
+/// A color with a text that says nothing about it, like that of every color in a
+/// release build.
+class _SilentColor extends Color {
+  const _SilentColor(super.value);
+
+  @override
+  String toString() => "Instance of 'Color'";
+}
+
 void main() {
   group('Color', () {
-    test('serializes to unpadded lowercase ARGB hex', () {
+    test('serializes to eight lowercase ARGB hex digits', () {
       expect(const Color(0xff2196f3).toJson(), 'ff2196f3');
       expect(const Color(0x802196F3).toJson(), '802196f3');
-      expect(const Color(0x0f000000).toJson(), 'f000000');
-      expect(const Color(0x000000ff).toJson(), 'ff');
-      expect(const Color(0x00000000).toJson(), '0');
+      expect(const Color(0x0f000000).toJson(), '0f000000');
+      expect(const Color(0x000000ff).toJson(), '000000ff');
+      expect(const Color(0x00000000).toJson(), '00000000');
+    });
+
+    test('parses what earlier versions wrote without leading zeros', () {
+      expect(parseColor('f000000'), const Color(0x0f000000));
+      expect(parseColor('ffffff'), const Color(0x00ffffff));
+      expect(parseColor('ff'), const Color(0x000000ff));
+      expect(parseColor('0'), const Color(0x00000000));
+    });
+
+    test('converts wide gamut colors to sRGB', () {
+      const Color color = Color.from(
+          alpha: 1,
+          red: 0.5,
+          green: 0.2,
+          blue: 0.2,
+          colorSpace: ui.ColorSpace.displayP3);
+      expect(color.toJson(), 'ff8a2c30');
+
+      // Color.withValues turns these green before Flutter 3.44.
+      for (final double value in const [0, 0.01, 0.2, 0.6, 1]) {
+        final Color gray = Color.from(
+            alpha: 0.4,
+            red: value,
+            green: value,
+            blue: value,
+            colorSpace: ui.ColorSpace.displayP3);
+        final String channel =
+            (value * 255).round().toRadixString(16).padLeft(2, '0');
+        expect(gray.toJson(), '66$channel$channel$channel');
+      }
+
+      // This green is outside of sRGB, so its channels have to be limited.
+      const Color green = Color.from(
+          alpha: 1,
+          red: 0,
+          green: 1,
+          blue: 0,
+          colorSpace: ui.ColorSpace.displayP3);
+      expect(green.toJson(), 'ff00ff00');
     });
 
     test('serializes a ColorSwatch as its primary color', () {
@@ -46,10 +94,29 @@ void main() {
       expect(parseColor('FF2196F3'), const Color(0xff2196f3));
     });
 
+    test('parses CSS colors as opaque unless they have alpha', () {
+      expect(parseColor('#2196f3'), const Color(0xff2196f3));
+      expect(parseColor('#FF0000'), const Color(0xffff0000));
+      expect(parseColor('#29f'), const Color(0xff2299ff));
+      expect(parseColor(' #2196f3 '), const Color(0xff2196f3));
+      expect(parseColor('#802196f3'), const Color(0x802196f3));
+      expect(parseColor('#00000000'), const Color(0x00000000));
+    });
+
+    test('parses colors written like in Dart', () {
+      expect(parseColor('0xff2196f3'), const Color(0xff2196f3));
+      expect(parseColor('0XFF2196F3'), const Color(0xff2196f3));
+      expect(parseColor('0x2196f3'), const Color(0x002196f3));
+    });
+
     test('parses null to null and invalid strings to white', () {
       expect(parseColor(null), isNull);
       expect(parseColor('not a color'), const Color(0xffffffff));
       expect(parseColor(''), const Color(0xffffffff));
+      expect(parseColor('#'), const Color(0xffffffff));
+      expect(parseColor('#12345'), const Color(0xffffffff));
+      expect(parseColor('#red'), const Color(0xffffffff));
+      expect(parseColor('0x'), const Color(0xffffffff));
     });
   });
 
@@ -81,6 +148,24 @@ void main() {
           ColorSwatch(0xffffc107, <int, Color>{}), BlendMode.color);
       expect(filter.toJson(),
           {'color': 'ffffc107', 'mode': 'color', 'type': 'ColorFilter'});
+    });
+
+    test('does not depend on the text of the color', () {
+      const ColorFilter filter =
+          ColorFilter.mode(_SilentColor(0xff2196f3), BlendMode.srcIn);
+      expect(filter.toJson(),
+          {'color': 'ff2196f3', 'mode': 'srcIn', 'type': 'ColorFilter'});
+    });
+
+    test('serializes a wide gamut color like the color itself', () {
+      const Color color = Color.from(
+          alpha: 1,
+          red: 0.5,
+          green: 0.2,
+          blue: 0.2,
+          colorSpace: ui.ColorSpace.displayP3);
+      expect(const ColorFilter.mode(color, BlendMode.src).toJson()['color'],
+          color.toJson());
     });
 
     test('round trips mode filters', () {
@@ -116,13 +201,32 @@ void main() {
       expect(parseColorFilter(jsonRoundTrip(invert.toJson())), invert);
     });
 
-    test('parses legacy and partial JSON', () {
+    test('parses JSON without a type', () {
       expect(parseColorFilter(const {'color': 'ff2196f3', 'mode': 'multiply'}),
           const ColorFilter.mode(Color(0xff2196f3), BlendMode.multiply));
-      expect(parseColorFilter(const {'color': 'ff2196f3'}),
-          const ColorFilter.mode(Color(0xff2196f3), BlendMode.src));
-      expect(parseColorFilter(const {'mode': 'multiply'}),
-          const ColorFilter.mode(Color(0x00000000), BlendMode.multiply));
+    });
+
+    test('parses JSON without a known color and mode to null', () {
+      // These used to cover the image with the color, or to erase it.
+      expect(parseColorFilter(const {'color': '#2196f3', 'mode': 'Multiply'}),
+          isNull);
+      expect(parseColorFilter(const {'color': '#2196f3'}), isNull);
+      expect(parseColorFilter(const {'mode': 'multiply'}), isNull);
+      expect(parseColorFilter(const {'color': null, 'mode': null}), isNull);
+    });
+
+    test('parses a matrix without twenty numbers to null', () {
+      // Painting with it would end a release build.
+      expect(
+          parseColorFilter(const {
+            'matrix': [1, 2, 3]
+          }),
+          isNull);
+      expect(
+          parseColorFilter({
+            'matrix': [for (int i = 0; i < 19; i++) i, null]
+          }),
+          isNull);
     });
 
     test('parses null and empty JSON to null', () {
@@ -192,6 +296,8 @@ void main() {
           ui.ImageFilter.blur(sigmaX: 2, sigmaY: 3, tileMode: TileMode.decal));
       expect(parseImageFilter(const {'type': 'ImageFilter', 'sigmaX': 2}),
           ui.ImageFilter.blur(sigmaX: 2, sigmaY: 0, tileMode: TileMode.clamp));
+      expect(parseImageFilter(const {'type': 'ImageFilter', 'sigmaY': 2}),
+          ui.ImageFilter.blur(sigmaX: 0, sigmaY: 2, tileMode: TileMode.clamp));
     });
 
     test('parses null and unknown JSON to null', () {

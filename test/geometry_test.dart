@@ -111,6 +111,12 @@ void main() {
       expect(parseEdgeInsetsGeometry(''), isNull);
       expect(parseEdgeInsetsGeometry('   '), isNull);
     });
+
+    test('parseEdgeInsetsGeometry parses malformed strings to null', () {
+      expect(parseEdgeInsetsGeometry('8'), isNull);
+      expect(parseEdgeInsetsGeometry('1,2,3'), isNull);
+      expect(parseEdgeInsetsGeometry('1,2,3,a'), isNull);
+    });
   });
 
   group('Radius', () {
@@ -178,6 +184,68 @@ void main() {
     });
   });
 
+  group('BorderRadiusGeometry', () {
+    test('serializes a BorderRadius like its own extension', () {
+      final BorderRadius radius = BorderRadius.circular(4);
+      final BorderRadiusGeometry geometry = radius;
+      expect(geometry.toJson(), radius.toJson());
+      expect(
+          parseBorderRadiusGeometry(jsonRoundTrip(geometry.toJson())), radius);
+    });
+
+    test('serializes each corner of a BorderRadiusDirectional', () {
+      const BorderRadiusDirectional radius = BorderRadiusDirectional.only(
+          topStart: Radius.circular(1), bottomEnd: Radius.elliptical(2, 3));
+      expect(
+          json.encode(radius.toJson()),
+          '{"topStart":{"x":1.0,"y":1.0},"topEnd":{"x":0.0,"y":0.0},'
+          '"bottomStart":{"x":0.0,"y":0.0},"bottomEnd":{"x":2.0,"y":3.0}}');
+      expect(parseBorderRadiusGeometry(jsonRoundTrip(radius.toJson())), radius);
+    });
+
+    test('serializes a mix of both as it looks from left to right', () {
+      final BorderRadiusGeometry mix = BorderRadius.circular(1).add(
+          const BorderRadiusDirectional.only(topStart: Radius.circular(2)));
+      expect(
+          parseBorderRadiusGeometry(jsonRoundTrip(mix.toJson())),
+          const BorderRadius.only(
+            topLeft: Radius.circular(3),
+            topRight: Radius.circular(1),
+            bottomLeft: Radius.circular(1),
+            bottomRight: Radius.circular(1),
+          ));
+    });
+
+    test('parses missing corners as zero', () {
+      expect(
+          parseBorderRadiusGeometry(const {
+            'topEnd': {'x': 1, 'y': 1},
+          }),
+          const BorderRadiusDirectional.only(topEnd: Radius.circular(1)));
+      expect(
+          parseBorderRadiusGeometry(const {
+            'topLeft': {'x': 1, 'y': 1},
+            'topStart': null,
+          }),
+          const BorderRadius.only(topLeft: Radius.circular(1)));
+      expect(parseBorderRadiusGeometry(const {}), BorderRadius.zero);
+      expect(parseBorderRadiusGeometry(null), isNull);
+    });
+  });
+
+  test('round trips infinity, which JSON does not have', () {
+    expect(json.encode(const Size.fromHeight(48).toJson()),
+        '{"width":"Infinity","height":48.0}');
+    expect(parseSize(jsonRoundTrip(Size.infinite.toJson())), Size.infinite);
+    expect(
+        parseOffset(jsonRoundTrip(Offset.infinite.toJson())), Offset.infinite);
+    const Rect everything = Rect.fromLTRB(double.negativeInfinity,
+        double.negativeInfinity, double.infinity, double.infinity);
+    expect(parseRect(jsonRoundTrip(everything.toJson())), everything);
+    final BorderRadius round = BorderRadius.circular(double.infinity);
+    expect(parseBorderRadius(jsonRoundTrip(round.toJson())), round);
+  });
+
   group('Matrix4', () {
     test('serializes the column major storage', () {
       final Matrix4 matrix = Matrix4.translationValues(1, 2, 3);
@@ -209,8 +277,12 @@ void main() {
           Matrix4.translationValues(1, 2, 3));
     });
 
-    test('parses null to null', () {
+    test('parses null and lists of another length to null', () {
       expect(parseMatrix4(null), isNull);
+      expect(parseMatrix4(const []), isNull);
+      expect(parseMatrix4(const [1, 0, 0, 1]), isNull);
+      expect(parseMatrix4('matrix'), isNull);
+      expect(parseMatrix4([for (int i = 0; i < 15; i++) i, null]), isNull);
     });
   });
 }

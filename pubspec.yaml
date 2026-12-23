@@ -1,7 +1,18 @@
 name: flutter_class_parser
-description: A package for serialize and deserialize common UI data classes in Flutter.
-version: 0.2.6
+description: >-
+  Save Flutter's colors, gradients, borders, shadows, text styles and other UI
+  data classes as JSON, and load them again.
+version: 0.2.7
+homepage: https://github.com/KevinVan720/flutter_class_parser
 repository: https://github.com/KevinVan720/flutter_class_parser
+issue_tracker: https://github.com/KevinVan720/flutter_class_parser/issues
+topics:
+  - json
+  - serialization
+  - theming
+screenshots:
+  - description: A card next to the JSON it is made from.
+    path: screenshots/playground.png
 
 environment:
   sdk: ">=3.6.0 <4.0.0"
@@ -12,7 +23,7 @@ dependencies:
     sdk: flutter
 
 dev_dependencies:
-  flutter_lints: ^6.0.0
+  flutter_lints: ">=5.0.0 <7.0.0"
   flutter_test:
     sdk: flutter
 

@@ -1,135 +1,281 @@
 import 'dart:convert';
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_class_parser/flutter_class_parser.dart';
 
-void main() {
-  runApp(const MyApp());
-}
+void main() => runApp(const MyApp());
 
 class MyApp extends StatelessWidget {
   const MyApp({super.key});
 
-  // This widget is the root of your application.
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Flutter Class Parser Demo',
-      theme: ThemeData(
-        primarySwatch: Colors.blue,
+      title: 'flutter_class_parser example',
+      debugShowCheckedModeBanner: false,
+      theme: ThemeData(colorSchemeSeed: Colors.indigo),
+      darkTheme: ThemeData(
+        colorSchemeSeed: Colors.indigo,
+        brightness: Brightness.dark,
       ),
-      home: const MyHomePage(title: 'Flutter Class Parser Demo'),
+      home: const PlaygroundPage(),
     );
   }
 }
 
-/// Encodes [value] to a JSON string and decodes it again, like an app that
-/// stores the serialized value and loads it later.
-dynamic jsonRoundTrip(Object? value) => json.decode(json.encode(value));
+/// How a card looks. An app could save this, or load it from a server.
+class CardLook {
+  const CardLook({
+    this.decoration = const BoxDecoration(),
+    this.textStyle = const TextStyle(),
+  });
 
-class MyHomePage extends StatelessWidget {
-  const MyHomePage({super.key, required this.title});
+  /// Whatever is missing in [json] stays at its default.
+  factory CardLook.fromJson(Map<String, dynamic> json) {
+    return CardLook(
+      decoration:
+          parseBoxDecoration(json['decoration']) ?? const BoxDecoration(),
+      textStyle: parseTextStyle(json['textStyle']) ?? const TextStyle(),
+    );
+  }
 
-  final String title;
+  final BoxDecoration decoration;
+  final TextStyle textStyle;
 
-  static const BoxDecoration decoration = BoxDecoration(
-    image: DecorationImage(
-      colorFilter: ColorFilter.mode(Colors.red, BlendMode.color),
-      image: NetworkImage(
-          "https://images.unsplash.com/photo-1594482628012-b4276773c61a?ixlib=rb-1.2.1&ixid=MXwxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHw%3D&auto=format&fit=crop&w=1334&q=80"),
-    ),
-    gradient: LinearGradient(
-      begin: Alignment(0.1, 0.2),
-      stops: [0, 1],
-      colors: [Colors.amber, Colors.red],
-    ),
-  );
-
-  /// Each example: a label, the serialized JSON and the parsed value.
-  static List<(String, Object?, Object?)> examples() {
-    const ColorFilter colorFilter =
-        ColorFilter.mode(Colors.red, BlendMode.color);
-    const Map<String, dynamic> gradient = {
-      "stops": [0, 1],
-      "colors": ["ffff5252", "ff69f0ae"],
-      "type": "LinearGradient",
-      "begin": "topCenter",
-      "end": "bottomCenter",
-      "tileMode": "clamp"
+  Map<String, dynamic> toJson() {
+    return <String, dynamic>{
+      'decoration': decoration.toJson(),
+      'textStyle': textStyle.toJson(),
     };
+  }
+}
 
-    return [
-      (
-        "BoxDecoration",
-        decoration.toJson(),
-        parseBoxDecoration(jsonRoundTrip(decoration.toJson())),
+/// The looks to start from.
+const Map<String, CardLook> looks = <String, CardLook>{
+  'Sunset': CardLook(
+    decoration: BoxDecoration(
+      gradient: LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: <Color>[Color(0xffff8a00), Color(0xffe52e71)],
       ),
-      (
-        "ColorFilter",
-        colorFilter.toJson(),
-        parseImageFilter(jsonRoundTrip(colorFilter.toJson())),
+      borderRadius: BorderRadius.all(Radius.circular(24)),
+      boxShadow: <BoxShadow>[
+        BoxShadow(
+          color: Color(0x66e52e71),
+          offset: Offset(0, 8),
+          blurRadius: 24,
+        ),
+      ],
+    ),
+    textStyle: TextStyle(
+      color: Color(0xffffffff),
+      fontSize: 28,
+      fontWeight: FontWeight.w700,
+    ),
+  ),
+  'Poster': CardLook(
+    decoration: BoxDecoration(
+      color: Color(0xffffe600),
+      border: Border.fromBorderSide(BorderSide(width: 4)),
+      boxShadow: <BoxShadow>[BoxShadow(offset: Offset(8, 8))],
+    ),
+    textStyle: TextStyle(
+      color: Color(0xff000000),
+      fontSize: 28,
+      fontWeight: FontWeight.w900,
+      letterSpacing: 2,
+    ),
+  ),
+  'Neon': CardLook(
+    decoration: BoxDecoration(
+      color: Color(0xff0b1020),
+      border: Border.fromBorderSide(
+        BorderSide(color: Color(0xff22d3ee), width: 2),
       ),
-      ("Gradient", gradient, parseGradient(gradient)),
-      (
-        "Offset",
-        Offset.zero.toJson(),
-        parseOffset(jsonRoundTrip(Offset.zero.toJson())),
-      ),
-      (
-        "Alignment",
-        Alignment.bottomLeft.toJson(),
-        parseAlignment(jsonRoundTrip(Alignment.bottomLeft.toJson())),
-      ),
-      (
-        "FontWeight",
-        FontWeight.w100.toJson(),
-        parseFontWeight(jsonRoundTrip(FontWeight.w100.toJson())),
-      ),
-      (
-        "MainAxisAlignment",
-        MainAxisAlignment.center.toJson(),
-        parseMainAxisAlignment(
-            jsonRoundTrip(MainAxisAlignment.center.toJson())),
-      ),
-      (
-        "Matrix4",
-        Matrix4.identity().toJson(),
-        parseMatrix4(jsonRoundTrip(Matrix4.identity().toJson())),
-      ),
-      (
-        "Size",
-        const Size(1, 2).toJson(),
-        parseSize(jsonRoundTrip(const Size(1, 2).toJson())),
-      ),
-    ];
+      borderRadius: BorderRadius.all(Radius.circular(12)),
+      boxShadow: <BoxShadow>[
+        BoxShadow(color: Color(0xff22d3ee), blurRadius: 16, spreadRadius: 1),
+      ],
+    ),
+    textStyle: TextStyle(
+      color: Color(0xffecfeff),
+      fontSize: 28,
+      fontWeight: FontWeight.w300,
+      shadows: <Shadow>[Shadow(color: Color(0xff22d3ee), blurRadius: 12)],
+    ),
+  ),
+};
+
+/// Shows a card next to the JSON of its look, which can be edited.
+class PlaygroundPage extends StatefulWidget {
+  const PlaygroundPage({super.key});
+
+  @override
+  State<PlaygroundPage> createState() => _PlaygroundPageState();
+}
+
+class _PlaygroundPageState extends State<PlaygroundPage> {
+  final TextEditingController _controller = TextEditingController();
+  CardLook _look = const CardLook();
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _save(looks.values.first);
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  /// Writes the JSON of [look] into the text field.
+  void _save(CardLook look) {
+    _look = look;
+    _error = null;
+    _controller.text = formatJson(look.toJson());
+  }
+
+  /// Reads the look from the JSON in the text field, or keeps the last one if
+  /// there is something wrong with it.
+  void _load(String source) {
+    setState(() {
+      try {
+        final CardLook look = CardLook.fromJson(json.decode(source));
+        checkPainting(look.decoration);
+        _look = look;
+        _error = null;
+      } catch (error) {
+        _error = '$error'.split('\n').first;
+      }
+    });
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(title),
+    final Widget editor = TextField(
+      controller: _controller,
+      onChanged: _load,
+      expands: true,
+      maxLines: null,
+      textAlignVertical: TextAlignVertical.top,
+      // Suggestions and typographic quotes would only get in the way.
+      autocorrect: false,
+      enableSuggestions: false,
+      smartDashesType: SmartDashesType.disabled,
+      smartQuotesType: SmartQuotesType.disabled,
+      style: const TextStyle(
+        fontFamily: 'monospace',
+        fontFamilyFallback: <String>['Menlo', 'Courier'],
+        fontSize: 12,
+        height: 1.5,
       ),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: <Widget>[
-          Center(
-            child: Container(
-              width: 100,
-              height: 100,
-              decoration:
-                  parseBoxDecoration(jsonRoundTrip(decoration.toJson())),
-            ),
+      decoration: InputDecoration(
+        border: const OutlineInputBorder(),
+        labelText: 'JSON',
+        errorText: _error,
+        errorMaxLines: 2,
+      ),
+    );
+    final Widget preview = CardPreview(look: _look);
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('flutter_class_parser')),
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            spacing: 16,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              Wrap(
+                spacing: 8,
+                children: <Widget>[
+                  for (final MapEntry<String, CardLook> look in looks.entries)
+                    ActionChip(
+                      label: Text(look.key),
+                      onPressed: () => setState(() => _save(look.value)),
+                    ),
+                ],
+              ),
+              Expanded(
+                child: LayoutBuilder(
+                  builder: (BuildContext context, BoxConstraints constraints) {
+                    final bool isWide = constraints.maxWidth > 600;
+                    return Flex(
+                      direction: isWide ? Axis.horizontal : Axis.vertical,
+                      spacing: 16,
+                      children: <Widget>[
+                        Expanded(flex: 2, child: preview),
+                        Expanded(flex: 3, child: editor),
+                      ],
+                    );
+                  },
+                ),
+              ),
+            ],
           ),
-          for (final (String label, Object? jsonValue, Object? parsed)
-              in examples())
-            ListTile(
-              title: Text(label),
-              subtitle: Text("JSON: ${json.encode(jsonValue)}\n"
-                  "Parsed: $parsed"),
-            ),
-        ],
+        ),
       ),
     );
   }
+}
+
+/// A card with this [look].
+class CardPreview extends StatelessWidget {
+  const CardPreview({super.key, required this.look});
+
+  final CardLook look;
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Container(
+        decoration: look.decoration,
+        padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 24),
+        child: Text('Hello JSON', style: look.textStyle),
+      ),
+    );
+  }
+}
+
+/// Throws an error if [decoration] can't be painted, for example because it has
+/// rounded corners and a border with two colors.
+void checkPainting(BoxDecoration decoration) {
+  final BoxPainter painter = decoration.createBoxPainter(() {});
+  final ui.PictureRecorder recorder = ui.PictureRecorder();
+  try {
+    painter.paint(
+      Canvas(recorder),
+      Offset.zero,
+      const ImageConfiguration(
+        size: Size(200, 100),
+        textDirection: TextDirection.ltr,
+      ),
+    );
+  } finally {
+    recorder.endRecording().dispose();
+    painter.dispose();
+  }
+}
+
+/// Encodes [value] with short lists and maps on one line.
+String formatJson(Object? value, [String indent = '']) {
+  if (value is! Map && value is! List) return json.encode(value);
+  final String inner = '$indent  ';
+  final List<String> items = <String>[
+    if (value is List)
+      for (final Object? item in value) formatJson(item, inner),
+    if (value is Map)
+      for (final MapEntry<dynamic, dynamic> entry in value.entries)
+        '"${entry.key}": ${formatJson(entry.value, inner)}',
+  ];
+  final (String start, String end) = value is List ? ('[', ']') : ('{', '}');
+  final String line = '$start${items.join(', ')}$end';
+  if (indent.length + line.length <= 32) return line;
+  return '$start\n$inner${items.join(',\n$inner')}\n$indent$end';
 }

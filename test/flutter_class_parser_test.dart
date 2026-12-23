@@ -69,7 +69,7 @@ void main() {
     "package": null}, "colorFilter": {"color": "0000ff00", "mode": "srcOver",
     "type": "ColorFilter"}, "fit": "cover", "alignment": "center",
     "repeat": "noRepeat", "scale": 1.0},
-  "blur": {"sigmaX": 2.0, "sigmaY": 3.0, "tileMode": "mirror",
+  "blur": {"sigmaX": 2.0, "sigmaY": 3.0, "tileMode": " mirror",
     "type": "ImageFilter"},
   "textStyle": {"color": "ff000000", "fontSize": 14.0, "fontWeight": "w700",
     "fontStyle": "italic", "decoration": "underline"}
@@ -101,6 +101,16 @@ void main() {
           fontWeight: FontWeight.bold,
           fontStyle: FontStyle.italic,
           decoration: TextDecoration.underline,
+        ));
+
+    // Output of version 0.1.2, which only knew images from the network.
+    expect(
+        parseDecorationImage(json.decode('{"fit":"cover","alignment":"topLeft",'
+            '"url":"https://example.com/a.png"}')),
+        const DecorationImage(
+          image: NetworkImage('https://example.com/a.png'),
+          fit: BoxFit.cover,
+          alignment: Alignment.topLeft,
         ));
   });
 

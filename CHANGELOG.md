@@ -116,3 +116,28 @@ Update dependency.
 - Serialize enums with `Enum.name` and other values from their fields instead of parsing `toString()` where possible. The JSON output is unchanged.
 - Replace the deprecated `Color.value` with `Color.toARGB32`.
 - Add tests and lints.
+
+
+## [0.2.7].
+
+- Fix the package not compiling on Flutter 3.27, the oldest version it supports. Saving a color needed Flutter 3.29.
+- Fix color filters and blurs that release builds saved as an empty map, so they were gone after loading. Blurs and color matrices need Flutter 3.41 for that, except on the web. Color filters also keep the right color in dark mode.
+- A mistake in the JSON no longer keeps the rest from loading: a value of the wrong type counts as missing instead of throwing an error.
+- All functions read any `Map`, such as the ones from Firebase, Hive and platform channels. Before, these threw an error.
+- `BoxDecoration` now also saves and loads its `border`, `borderRadius`, `boxShadow`, `backgroundBlendMode` and `shape`. Before, they were silently dropped.
+- `parseColor` now reads CSS colors, such as `"#2196f3"` and `"#29f"`, and a `0x` prefix. Before, these became white.
+- Fix a crash when saving a gradient or a `DecorationImage` with an `AlignmentDirectional`. It is saved by name, for example `"topStart"`.
+- `BoxShadow` keeps its `spreadRadius` and `blurStyle`. Load it with the new `parseBoxShadow`.
+- Gradients keep their `GradientRotation`, and the `focal` and `focalRadius` of a `RadialGradient`.
+- `DecorationImage` keeps its `centerSlice`, `matchTextDirection`, `opacity`, `filterQuality`, `invertColors` and `isAntiAlias`.
+- `TextStyle` keeps its `shadows`, `fontFamilyFallback`, `leadingDistribution`, `overflow`, `fontFeatures`, `fontVariations` and `inherit`.
+- Add `parseAlignmentGeometry`, `parseBorderRadiusGeometry`, `parseBoxBorder`, `parseBorderSide`, `parseBoxShadow`, `parseBoxShape`, `parseBlurStyle` and `parseTextLeadingDistribution`, and `toJson` for the same classes.
+- `Color.toJson` always writes eight digits, for example `"0f000000"` instead of `"f000000"`. Display P3 colors are converted to sRGB instead of shifting.
+- `parseColorFilter` returns null without a known color and blend mode, instead of covering or erasing the image, and for a matrix that doesn't have twenty numbers, which ended release builds.
+- `parseGradient` returns null if there are no colors, `parseEdgeInsetsGeometry` if there are fewer than four numbers, and `parseMatrix4` if there are not sixteen. Before, they threw an error.
+- A `Shadow` without a color is black, which is Flutter's default. It was transparent, so it never showed.
+- Infinite sizes, such as `Size.fromHeight(48)`, can be encoded. The JSON has `"Infinity"` as text.
+- JSON saved by earlier versions loads as before, and blurs saved by 0.2.5 and images saved by 0.1.2 no longer lose their tile mode and their address.
+- Apps that still use 0.2.6 can load the JSON of this version. They ignore what they don't know, except for infinite sizes, which throw an error there.
+- If your app has a `toJson` extension of its own for one of the new classes, hide the one of this package, for example `hide BorderSideToJsonExtension`.
+- Document every public member. New README and example.

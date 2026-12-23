@@ -90,6 +90,19 @@ const Map<String, SystemMouseCursor> systemMouseCursorsByName = {
   "zoomOut": SystemMouseCursors.zoomOut,
 };
 
+/// The [AlignmentDirectional]s that only exist there, by the name used in JSON.
+///
+/// The others, such as [AlignmentDirectional.center], equal the [Alignment] of
+/// the same name.
+const Map<String, AlignmentDirectional> directionalAlignmentsByName = {
+  "topStart": AlignmentDirectional.topStart,
+  "topEnd": AlignmentDirectional.topEnd,
+  "centerStart": AlignmentDirectional.centerStart,
+  "centerEnd": AlignmentDirectional.centerEnd,
+  "bottomStart": AlignmentDirectional.bottomStart,
+  "bottomEnd": AlignmentDirectional.bottomEnd,
+};
+
 /// The single [TextDecoration]s, by the name used in JSON, in the order
 /// [TextDecoration.toString] lists them for a combined decoration.
 const Map<String, TextDecoration> textDecorationsByName = {
@@ -97,3 +110,8 @@ const Map<String, TextDecoration> textDecorationsByName = {
   "overline": TextDecoration.overline,
   "lineThrough": TextDecoration.lineThrough,
 };
+
+/// The quality a [DecorationImage] has if it doesn't set one, which differs
+/// between versions of Flutter.
+final FilterQuality defaultFilterQuality =
+    const DecorationImage(image: AssetImage("")).filterQuality;

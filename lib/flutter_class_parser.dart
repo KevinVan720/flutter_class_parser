@@ -1,7 +1,7 @@
-/// Serialize and deserialize common Flutter UI data classes to and from JSON.
+/// Saves common Flutter UI data classes as JSON and loads them again.
 ///
-/// Serialization is done with `toJson()` extension methods, for example
-/// `color.toJson()`, deserialization with `parseXxx()` functions, for example
+/// Saving is done with `toJson()` extension methods, for example
+/// `color.toJson()`, loading with `parseXxx()` functions, for example
 /// `parseColor(json)`.
 library;
 

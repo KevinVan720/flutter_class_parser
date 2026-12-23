@@ -74,6 +74,16 @@ void main() {
   testEnumParsing<StrokeCap>(
       'StrokeCap', StrokeCap.values, (value) => value.toJson(), parseStrokeCap);
 
+  testEnumParsing<BoxShape>(
+      'BoxShape', BoxShape.values, (value) => value.toJson(), parseBoxShape);
+  testEnumParsing<BlurStyle>(
+      'BlurStyle', BlurStyle.values, (value) => value.toJson(), parseBlurStyle);
+  testEnumParsing<TextLeadingDistribution>(
+      'TextLeadingDistribution',
+      TextLeadingDistribution.values,
+      (value) => value.toJson(),
+      parseTextLeadingDistribution);
+
   group('enum JSON format', () {
     test('is the plain value name', () {
       expect(BlendMode.srcOver.toJson(), 'srcOver');
@@ -127,6 +137,12 @@ void main() {
       expect(parseFontWeight(''), isNull);
       expect(parseFontWeight('bold'), isNull);
       expect(parseFontWeight('FontWeight.w700'), isNull);
+      expect(parseFontWeight('FontWeight(99999999999999999999)'), isNull);
+    });
+
+    test('parses weights that Flutter does not have to the closest one', () {
+      expect(parseFontWeight('FontWeight(50)'), FontWeight.w100);
+      expect(parseFontWeight('FontWeight(950)'), FontWeight.w900);
     });
   });
 
@@ -235,6 +251,70 @@ void main() {
       expect(parseAlignment('middle'), isNull);
       expect(parseAlignment('(0.1)'), isNull);
       expect(parseAlignment('(a, b)'), isNull);
+    });
+
+    test('does not mistake a directional alignment for a plain one', () {
+      expect(parseAlignment('topStart'), isNull);
+      expect(parseAlignment('AlignmentDirectional(0.5, 0.0)'), isNull);
+    });
+  });
+
+  group('AlignmentGeometry', () {
+    test('serializes an Alignment like its own extension', () {
+      for (final Alignment alignment in const [
+        Alignment.topLeft,
+        Alignment.center,
+        Alignment(0.1, 0.25),
+      ]) {
+        final AlignmentGeometry geometry = alignment;
+        expect(geometry.toJson(), alignment.toJson());
+        expect(parseAlignmentGeometry(jsonRoundTrip(geometry.toJson())),
+            alignment);
+      }
+    });
+
+    test('serializes the predefined directional alignments by name', () {
+      const Map<String, AlignmentDirectional> named = {
+        'topStart': AlignmentDirectional.topStart,
+        'topCenter': AlignmentDirectional.topCenter,
+        'topEnd': AlignmentDirectional.topEnd,
+        'centerStart': AlignmentDirectional.centerStart,
+        'center': AlignmentDirectional.center,
+        'centerEnd': AlignmentDirectional.centerEnd,
+        'bottomStart': AlignmentDirectional.bottomStart,
+        'bottomCenter': AlignmentDirectional.bottomCenter,
+        'bottomEnd': AlignmentDirectional.bottomEnd,
+      };
+      named.forEach((String name, AlignmentDirectional alignment) {
+        expect(alignment.toJson(), name);
+        expect(parseAlignmentGeometry(name), alignment);
+      });
+    });
+
+    test('round trips other directional alignments', () {
+      expect(const AlignmentDirectional(0.1, -0.25).toJson(),
+          'AlignmentDirectional(0.1, -0.25)');
+      for (final AlignmentDirectional alignment in const [
+        AlignmentDirectional(0.1, -0.25),
+        AlignmentDirectional(-2, 1 / 3),
+        AlignmentDirectional(0, 0.3),
+      ]) {
+        expect(parseAlignmentGeometry(jsonRoundTrip(alignment.toJson())),
+            alignment);
+      }
+    });
+
+    test('serializes a mix of both as it looks from left to right', () {
+      final AlignmentGeometry mix =
+          const Alignment(0.25, 0.5).add(const AlignmentDirectional(0.5, 0));
+      expect(mix.toJson(), '(0.75, 0.5)');
+    });
+
+    test('parses null and malformed strings to null', () {
+      expect(parseAlignmentGeometry(null), isNull);
+      expect(parseAlignmentGeometry(''), isNull);
+      expect(parseAlignmentGeometry('start'), isNull);
+      expect(parseAlignmentGeometry('AlignmentDirectional(1)'), isNull);
     });
   });
 
